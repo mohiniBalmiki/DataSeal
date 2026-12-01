@@ -1,0 +1,8 @@
+{
+  "name": "dataseal-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "compile": "node compile.js", "chain": "ganache --wallet.deterministic --chain.chainId 1337 --server.port 8545" },
+  "dependencies": { "solc": "0.8.26" },
+  "devDependencies": { "ganache": "^7.9.2" }
+}

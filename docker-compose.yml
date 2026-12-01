@@ -1,0 +1,36 @@
+# One command: docker compose up --build   ->  UI http://localhost:5173 | API http://localhost:8000/docs
+services:
+  ganache:
+    image: trufflesuite/ganache:v7.9.2
+    command: ["--wallet.deterministic", "--chain.chainId", "1337", "--server.host", "0.0.0.0"]
+
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: dataseal, POSTGRES_PASSWORD: dataseal, POSTGRES_DB: dataseal }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U dataseal"], interval: 3s, retries: 20 }
+
+  deployer:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    command: ["python", "scripts/deploy_contract.py"]
+    environment: { CHAIN_URL: "http://ganache:8545" }
+    volumes: ["contract:/app/contracts/build"]
+    depends_on: [ganache]
+
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    environment:
+      CHAIN_URL: "http://ganache:8545"
+      DATABASE_URL: "postgresql+psycopg2://dataseal:dataseal@db:5432/dataseal"
+    volumes: ["contract:/app/contracts/build"]
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+      deployer: { condition: service_completed_successfully }
+
+  frontend:
+    build: { context: frontend, args: { VITE_API_URL: "http://localhost:8000" } }
+    ports: ["5173:80"]
+    depends_on: [backend]
+
+volumes:
+  contract:
